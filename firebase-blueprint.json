@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "role": { "type": "string", "enum": ["Admin", "Enthusiast", "Creator", "Guide"], "description": "User role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation date" }
+      },
+      "required": ["name", "email", "role", "createdAt"]
+    },
+    "Monument": {
+      "title": "Monument",
+      "description": "Historical monument details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "location": { "type": "string" },
+        "era": { "type": "string" },
+        "type": { "type": "string", "enum": ["Temple", "Fort", "Palace", "Stupa", "Cave"] },
+        "image": { "type": "string", "format": "uri" },
+        "description": { "type": "string" },
+        "significance": { "type": "string" }
+      },
+      "required": ["name", "location", "era", "type", "image", "description", "significance"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Cultural article",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "image": { "type": "string", "format": "uri" },
+        "excerpt": { "type": "string" },
+        "content": { "type": "string" },
+        "authorId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved"] }
+      },
+      "required": ["title", "category", "image", "excerpt", "content", "authorId", "status"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Community post or comment",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userRole": { "type": "string" },
+        "content": { "type": "string" },
+        "likes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userRole", "content", "likes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/monuments/{monumentId}": {
+      "schema": "Monument",
+      "description": "Monuments database"
+    },
+    "/articles/{articleId}": {
+      "schema": "Article",
+      "description": "Cultural articles"
+    },
+    "/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Community posts"
+    }
+  }
+}
