@@ -2,16 +2,13 @@ import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { User, Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../hooks/useAuth';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  const { user, role, loading: authLoading } = useAuth();
+  const { user, role, loading: authLoading, login, register } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -27,69 +24,27 @@ export default function Auth() {
     role: 'Enthusiast'
   });
 
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      
-      // Check if user exists in Firestore
-      const userDoc = await getDoc(doc(db, 'users', result.user.uid));
-      if (!userDoc.exists()) {
-        // Create profile for new Google user
-        await setDoc(doc(db, 'users', result.user.uid), {
-          name: result.user.displayName || 'Heritage Explorer',
-          email: result.user.email,
-          role: 'Enthusiast',
-          createdAt: new Date().toISOString()
-        });
-      }
-      toast.success('Signed in with Google!');
-      navigate('/');
-    } catch (error: any) {
-      toast.error(error.message || 'Google sign-in failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
       if (isLogin) {
-        await signInWithEmailAndPassword(auth, formData.email, formData.password);
+        await login(formData.email, formData.password);
         toast.success('Welcome back!');
         navigate('/');
       } else {
-        const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-        const userPath = `users/${userCredential.user.uid}`;
-        try {
-          await setDoc(doc(db, 'users', userCredential.user.uid), {
-            name: formData.name,
-            email: formData.email,
-            role: formData.role,
-            createdAt: new Date().toISOString()
-          });
-          toast.success('Account created successfully!');
-          navigate('/');
-        } catch (error) {
-          // If Firestore fails, delete the Auth user to allow retry
-          await userCredential.user.delete();
-          handleFirestoreError(error, OperationType.WRITE, userPath);
-        }
+        await register({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          role: formData.role,
+        });
+        toast.success('Account created successfully!');
+        navigate('/');
       }
     } catch (error: any) {
-      // Handle JSON error from handleFirestoreError
-      let message = error.message;
-      try {
-        const parsed = JSON.parse(message);
-        message = parsed.error || 'Authentication failed';
-      } catch (e) {
-        // Not JSON
-      }
-      toast.error(message || 'Authentication failed');
+      toast.error(error.message || 'Authentication failed');
     } finally {
       setLoading(false);
     }
@@ -151,7 +106,7 @@ export default function Auth() {
               type="password" 
               required
               className="w-full px-4 py-3 rounded-xl border border-gold/30 focus:outline-none focus:ring-2 ring-saffron/50"
-              placeholder="••••••••"
+              placeholder="Enter your password"
               value={formData.password}
               onChange={(e) => setFormData({...formData, password: e.target.value})}
             />
@@ -183,24 +138,9 @@ export default function Auth() {
             {!loading && <ArrowRight size={20} className="transform group-hover:translate-x-1 transition-transform" />}
           </button>
 
-          <div className="relative py-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gold/20"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white text-gray-500">Or continue with</span>
-            </div>
+          <div className="rounded-2xl border border-gold/20 bg-gold/10 p-4 text-sm text-maroon">
+            Account access now uses the MySQL-backed server, so Firebase Google sign-in has been replaced with email and password login.
           </div>
-
-          <button 
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={loading}
-            className="w-full bg-white text-maroon border-2 border-gold/30 py-4 rounded-xl font-bold text-lg hover:bg-gold/5 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
-          >
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-6 h-6" referrerPolicy="no-referrer" />
-            Sign in with Google
-          </button>
 
           <div className="text-center pt-4">
             <button 

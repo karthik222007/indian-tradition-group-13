@@ -10,11 +10,13 @@ View your app in AI Studio: https://ai.studio/apps/b2de813f-6e2b-40b5-8537-37dc9
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
-
+**Prerequisites:** Node.js, MySQL, MySQL Workbench
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Copy `.env.example` to `.env.local` and set your MySQL credentials.
 3. Run the app:
    `npm run dev`
+4. The server will create the `bharat_heritage` database and tables automatically on startup.
+5. If you want to create or inspect the schema manually in MySQL Workbench, open [mysql-schema.sql](/c:/Users/karth/OneDrive/Documents/group%2013/mysql-schema.sql).
+6. View website entries in MySQL Workbench under the `users`, `comments`, and `sessions` tables.

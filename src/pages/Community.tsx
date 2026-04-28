@@ -1,40 +1,27 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { MessageSquare, ThumbsUp, Share2, Send } from 'lucide-react';
-import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
-import { collection, addDoc, onSnapshot, query, orderBy, limit, updateDoc, doc, increment } from 'firebase/firestore';
 import { useAuth } from '../hooks/useAuth';
 import { toast } from 'sonner';
-
-interface Post {
-  id: string;
-  userId: string;
-  userName: string;
-  userRole: string;
-  content: string;
-  likes: number;
-  createdAt: string;
-}
+import { CommunityPost, createComment, fetchComments, likeComment } from '../lib/api';
 
 export default function Community() {
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [newPost, setNewPost] = useState('');
   const [loading, setLoading] = useState(false);
-  const { user, role } = useAuth();
+  const { user } = useAuth();
 
   useEffect(() => {
-    const q = query(collection(db, 'comments'), orderBy('createdAt', 'desc'), limit(50));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const postsData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Post[];
-      setPosts(postsData);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'comments');
-    });
+    const loadPosts = async () => {
+      try {
+        const postsData = await fetchComments();
+        setPosts(postsData);
+      } catch (error: any) {
+        toast.error(error.message || 'Unable to load community posts');
+      }
+    };
 
-    return unsubscribe;
+    void loadPosts();
   }, []);
 
   const handlePostSubmit = async () => {
@@ -50,35 +37,32 @@ export default function Community() {
 
     setLoading(true);
     try {
-      await addDoc(collection(db, 'comments'), {
-        userId: user.uid,
-        userName: user.displayName || user.email?.split('@')[0] || 'Anonymous',
-        userRole: role || 'Enthusiast',
-        content: newPost.trim(),
-        likes: 0,
-        createdAt: new Date().toISOString()
-      });
+      const createdPost = await createComment(newPost.trim());
+      setPosts((currentPosts) => [createdPost, ...currentPosts]);
       setNewPost('');
       toast.success('Post shared successfully!');
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'comments');
+    } catch (error: any) {
+      toast.error(error.message || 'Unable to create post');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLike = async (postId: string) => {
+  const handleLike = async (postId: number) => {
     if (!user) {
       toast.error('Please login to like posts');
       return;
     }
 
     try {
-      await updateDoc(doc(db, 'comments', postId), {
-        likes: increment(1)
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `comments/${postId}`);
+      await likeComment(postId);
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId ? { ...post, likes: post.likes + 1 } : post,
+        ),
+      );
+    } catch (error: any) {
+      toast.error(error.message || 'Unable to like post');
     }
   };
 
@@ -93,7 +77,7 @@ export default function Community() {
       <div className="bg-white p-6 rounded-3xl shadow-xl border border-gold/20 mb-12">
         <div className="flex gap-4">
           <img 
-            src={user?.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email || 'User'}`} 
+            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email || 'User'}`} 
             alt="User" 
             className="w-12 h-12 rounded-full bg-maroon/10" 
             referrerPolicy="no-referrer" 

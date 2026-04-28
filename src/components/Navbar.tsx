@@ -3,17 +3,15 @@ import { motion } from 'motion/react';
 import { Menu, X, User, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { auth } from '../lib/firebase';
-import { signOut } from 'firebase/auth';
 import { toast } from 'sonner';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, role } = useAuth();
+  const { user, role, logout } = useAuth();
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await logout();
       toast.success('Logged out successfully');
     } catch (error) {
       toast.error('Logout failed');
